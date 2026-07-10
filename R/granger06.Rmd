@@ -1,0 +1,444 @@
+---
+title: "cover & biomass newseason"
+output: html_document
+date: "2024-09-14"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Granger Causality Test 
+</br>
+<font size="4.5">## Load packages</font> 
+
+```{r, warning=FALSE, message=FALSE}
+library(lmtest)
+library(dplyr)
+library(ggplot2)
+library(openxlsx)
+library(vars)
+library(tseries)
+library(jtools)
+library(forecast)
+library(urca)
+```
+</br>
+<font size="4.5">## Build time series</font> 
+
+```{r results='hide'}
+season <- read.xlsx("seagrass_all_data.xlsx", sheet = 'climate_raw_2006')
+
+#cover.timeseries <- ts(season$cover_anom, start = c(2004,1),frequency = 4)
+biomass.timeseries <- ts(season$AB_anom, start = c(2004,1),frequency = 4)
+oni.timeseries <- ts(season$ONI0, start = c(2004,1),frequency = 4)
+pmm.timeseries <- ts(season$PMM0, start = c(2004,1),frequency = 4)
+nino4.timeseries <- ts(season$NINO40, start = c(2004,1),frequency = 4)
+cp.timeseries <- ts(season$CPENSO0, start = c(2004,1),frequency = 4)
+temp.timeseries <- ts(season$temp_anom0, start = c(2004,1),frequency = 4)
+rain.timeseries <- ts(season$rain_anom0, start = c(2004,1),frequency = 4)
+salt.timeseries <- ts(season$sal_anom0, start = c(2004,1),frequency = 4)
+
+```
+</br>
+<font size="4.5">## Stationarity test</font>
+</br>
+
+<font size="3.5">ADF method</font>
+```{r, results='hold', warning=FALSE}
+#adf.test(na.omit(cover.timeseries))
+adf.test(na.omit(biomass.timeseries))
+
+adf.test(na.omit(pmm.timeseries))
+adf.test(na.omit(oni.timeseries))
+adf.test(na.omit(nino4.timeseries))
+adf.test(na.omit(cp.timeseries))
+
+adf.test(na.omit(temp.timeseries))
+#adf.test(na.omit(rain.timeseries))
+#adf.test(na.omit(salt.timeseries))
+```
+</br>
+<font size="3.5">KPSS method</font>
+```{r, results='hold', warning=FALSE}
+#kpss.test(na.omit(cover.timeseries))
+kpss.test(na.omit(biomass.timeseries))
+
+kpss.test(na.omit(pmm.timeseries))
+kpss.test(na.omit(oni.timeseries))
+kpss.test(na.omit(nino4.timeseries))
+kpss.test(na.omit(cp.timeseries))
+
+kpss.test(na.omit(temp.timeseries))
+#kpss.test(na.omit(rain.timeseries))
+#kpss.test(na.omit(salt.timeseries))
+```
+</br>
+
+<font size="4.5">## Test differencing</font>
+</br>
+
+<font size="3.5">ADF method</font>
+```{r, results='hold', warning=FALSE}
+#ndiffs(cover.timeseries, test="adf")
+ndiffs(biomass.timeseries, test="adf")
+
+ndiffs(pmm.timeseries, test="adf")
+ndiffs(oni.timeseries, test="adf")
+ndiffs(nino4.timeseries, test="adf")
+ndiffs(cp.timeseries, test="adf")
+
+ndiffs(temp.timeseries, test="adf")
+#ndiffs(rain.timeseries, test="adf")
+#ndiffs(salt.timeseries, test="adf")
+```
+</br>
+<font size="3.5">KPSS method</font>
+```{r, results='hold', warning=FALSE}
+#ndiffs(cover.timeseries, test="kpss")
+ndiffs(biomass.timeseries, test="kpss")
+
+ndiffs(pmm.timeseries, test="kpss")
+ndiffs(oni.timeseries, test="kpss")
+ndiffs(nino4.timeseries, test="kpss")
+ndiffs(cp.timeseries, test="kpss")
+
+ndiffs(temp.timeseries, test="kpss")
+#ndiffs(rain.timeseries, test="kpss")
+#ndiffs(salt.timeseries, test="kpss")
+```
+cover, biomass: differencing required; PMM, temp: optional
+</br>
+</br>
+
+<font size="4.5">## Test seasonal differencing</font>
+```{r, results='hold', warning=FALSE}
+#nsdiffs(cover.timeseries)
+nsdiffs(biomass.timeseries)
+
+nsdiffs(pmm.timeseries)
+nsdiffs(oni.timeseries)
+nsdiffs(nino4.timeseries)
+nsdiffs(cp.timeseries)
+
+nsdiffs(temp.timeseries)
+#nsdiffs(rain.timeseries)
+#(salt.timeseries)
+```
+</br>
+</br>
+<font size="4.5">## Differencing comparison</font>
+
+```{r, fig.dim = c(10, 8), results='hold'}
+biomassdiff <- diff(biomass.timeseries)
+
+```
+
+
+
+```{r, fig.dim = c(10, 8), results='hold'}
+pmmdiff <- diff(pmm.timeseries)
+#par(mfrow=c(2,2))
+#plot.ts(pmm.timeseries,main="rawpmm")
+#plot.ts(pmmdiff,main="first-order_diffpmm")
+#acf(pmm.timeseries, na = na.omit, ,main="rawpmm");acf(pmmdiff, na = na.omit, main="first-order_diffpmm")
+```
+
+```{r, fig.dim = c(10, 8), results='hold'}
+tempdiff <- diff(temp.timeseries)
+
+#par(mfrow=c(2,2))
+#plot.ts(temp.timeseries,main="rawtemp")
+#plot.ts(tempdiff,main="first-order_difftemp")
+#(temp.timeseries, na = na.omit, ,main="rawtemp");acf(tempdiff, na = na.omit, main="first-order_difftemp")
+```
+</br>
+</br>
+
+<font size="4.5">## Build calibration time series</font>
+
+Because differencing defines each term of the new series as the difference between consecutive terms of the original series, computing Granger causality between two variables (a and b) shifts the result from reality by one time unit. When that gap spans lag 0 it creates a blind spot that cannot be estimated (no autoregressive term), so we build an additional series shifted by one time unit (the calibration series).
+
+```{r results='hide'}
+#cover1.timeseries <- ts(season$cover_anom1, start = c(2004,1),frequency = 4)
+biomass1.timeseries <- ts(season$AB_anom1, start = c(2004,1),frequency = 4)
+pmm1.timeseries <- ts(season$PMM1, start = c(2004,1),frequency = 4)
+temp1.timeseries <- ts(season$temp_anom1, start = c(2004,1),frequency = 4)
+
+```
+</br>
+</br>
+<font size="4.5">## Build calibration differenced series</font>
+```{r, fig.dim = c(10, 8), results='hold'}
+#cover1diff <- diff(cover1.timeseries)
+biomass1diff <- diff(biomass1.timeseries)
+pmm1diff <- diff(pmm1.timeseries)
+temp1diff <- diff(temp1.timeseries)
+```
+</br>
+</br>
+
+<font size="4.5">## Biomass and PMM: lag selection & Granger causality test</font>
+</br>
+</br>
+<font size="3.5">BIOMASS and PMM</font>
+```{r}
+bio_pmm <- cbind(pmm.timeseries, biomass.timeseries)
+VARselect(y=na.omit(bio_pmm), lag.max = 8, type = c("const"))
+```
+</br>
+
+```{r, results='hold'}
+grangertest(biomass.timeseries ~ pmm.timeseries, order = 1, data = bio_pmm)
+grangertest(pmm.timeseries ~ biomass.timeseries, order = 1, data = bio_pmm)
+grangertest(biomass.timeseries ~ pmm.timeseries, order = 2, data = bio_pmm)
+grangertest(pmm.timeseries ~ biomass.timeseries, order = 2, data = bio_pmm)
+grangertest(biomass.timeseries ~ pmm.timeseries, order = 3, data = bio_pmm)
+grangertest(pmm.timeseries ~ biomass.timeseries, order = 3, data = bio_pmm)
+grangertest(biomass.timeseries ~ pmm.timeseries, order = 4, data = bio_pmm)
+grangertest(pmm.timeseries ~ biomass.timeseries, order = 4, data = bio_pmm)
+```
+
+</br>
+</br>
+
+<font size="3.5">BIOMASS_diff and PMM</font>
+```{r}
+bio_pmm <- cbind(pmm.timeseries, biomassdiff)
+VARselect(y=na.omit(bio_pmm), lag.max = 8, type = c("const"))
+```
+AIC best at 5, BIC(SC) best at 1.
+</br>
+
+```{r, results='hold'}
+grangertest(biomassdiff ~ pmm.timeseries, order = 1, data = bio_pmm)
+grangertest(pmm.timeseries ~ biomassdiff, order = 1, data = bio_pmm)
+grangertest(biomassdiff ~ pmm.timeseries, order = 2, data = bio_pmm)
+grangertest(pmm.timeseries ~ biomassdiff, order = 2, data = bio_pmm)
+grangertest(biomassdiff ~ pmm.timeseries, order = 3, data = bio_pmm)
+grangertest(pmm.timeseries ~ biomassdiff, order = 3, data = bio_pmm)
+grangertest(biomassdiff ~ pmm.timeseries, order = 4, data = bio_pmm)
+grangertest(pmm.timeseries ~ biomassdiff, order = 4, data = bio_pmm)
+```
+PMM lead Biomass by 1.
+(essentially PMM lead 1.5 season)
+</br>
+</br>
+
+<font size="3.5">BIOMASS1_diff and PMM</font>
+```{r}
+bio1_pmm <- cbind(pmm.timeseries, biomass1diff)
+VARselect(y=na.omit(bio1_pmm), lag.max = 8, type = c("const"))
+```
+AIC best at 3, BIC(SC) best at 1.
+</br>
+
+```{r, results='hold'}
+grangertest(biomass1diff ~ pmm.timeseries, order = 1, data = bio1_pmm)
+grangertest(pmm.timeseries ~ biomass1diff, order = 1, data = bio1_pmm)
+grangertest(biomass1diff ~ pmm.timeseries, order = 2, data = bio1_pmm)
+grangertest(pmm.timeseries ~ biomass1diff, order = 2, data = bio1_pmm)
+grangertest(biomass1diff ~ pmm.timeseries, order = 3, data = bio1_pmm)
+grangertest(pmm.timeseries ~ biomass1diff, order = 3, data = bio1_pmm)
+grangertest(biomass1diff ~ pmm.timeseries, order = 4, data = bio1_pmm)
+grangertest(pmm.timeseries ~ biomass1diff, order = 4, data = bio1_pmm)
+grangertest(biomass1diff ~ pmm.timeseries, order = 5, data = bio1_pmm)
+grangertest(pmm.timeseries ~ biomass1diff, order = 5, data = bio1_pmm)
+```
+PMM lead Biomass by 3.
+(essentially PMM lead 2 season)
+</br>
+</br>
+<font size="3.5">BIOMASS_diff and PMM_diff</font>
+```{r}
+bio_pmm <- cbind(pmmdiff, biomassdiff)
+VARselect(y=na.omit(bio_pmm), lag.max = 8, type = c("const"))
+```
+AIC best at 5, BIC(SC) best at 1.
+</br>
+
+```{r, results='hold'}
+grangertest(biomassdiff ~ pmmdiff, order = 1, data = bio_pmm)
+grangertest(pmmdiff ~ biomassdiff, order = 1, data = bio_pmm)
+grangertest(biomassdiff ~ pmmdiff, order = 2, data = bio_pmm)
+grangertest(pmmdiff ~ biomassdiff, order = 2, data = bio_pmm)
+grangertest(biomassdiff ~ pmmdiff, order = 3, data = bio_pmm)
+grangertest(pmmdiff ~ biomassdiff, order = 3, data = bio_pmm)
+grangertest(biomassdiff ~ pmmdiff, order = 4, data = bio_pmm)
+grangertest(pmmdiff ~ biomassdiff, order = 4, data = bio_pmm)
+```
+PMM lead Biomass by 1.
+(essentially PMM lead 1.5 season)
+</br>
+</br>
+<font size="3.5">BIOMASS and PMM_diff</font>
+```{r}
+bio_pmm <- cbind(pmmdiff, biomass.timeseries)
+VARselect(y=na.omit(bio_pmm), lag.max = 8, type = c("const"))
+```
+AIC best at 5, BIC(SC) best at 1.
+</br>
+
+```{r, results='hold'}
+grangertest(biomass.timeseries ~ pmmdiff, order = 1, data = bio_pmm)
+grangertest(pmmdiff ~ biomass.timeseries, order = 1, data = bio_pmm)
+grangertest(biomass.timeseries ~ pmmdiff, order = 2, data = bio_pmm)
+grangertest(pmmdiff ~ biomass.timeseries, order = 2, data = bio_pmm)
+grangertest(biomass.timeseries ~ pmmdiff, order = 3, data = bio_pmm)
+grangertest(pmmdiff ~ biomass.timeseries, order = 3, data = bio_pmm)
+grangertest(biomass.timeseries ~ pmmdiff, order = 4, data = bio_pmm)
+grangertest(pmmdiff ~ biomass.timeseries, order = 4, data = bio_pmm)
+```
+PMM lead Biomass by 1.
+(essentially PMM lead 1.5 season)
+</br>
+</br>
+
+
+<font size="4.5">## Biomass and temperature: lag selection & Granger</font>
+</br>
+</br>
+
+<font size="3.5">Biomass_diff and Temp</font>
+```{r}
+temp_biomass <- cbind(temp.timeseries, biomassdiff)
+VARselect(y=na.omit(temp_biomass), lag.max = 8, type = c("const"))
+```
+AIC best at 5, BIC best at 1.
+</br>
+
+```{r, results='hold'}
+grangertest(biomassdiff ~ temp.timeseries, order = 1, data = temp_biomass)
+grangertest(temp.timeseries ~ biomassdiff, order = 1, data = temp_biomass)
+grangertest(biomassdiff ~ temp.timeseries, order = 2, data = temp_biomass)
+grangertest(temp.timeseries ~ biomassdiff, order = 2, data = temp_biomass)
+grangertest(biomassdiff ~ temp.timeseries, order = 3, data = temp_biomass)
+grangertest(temp.timeseries ~ biomassdiff, order = 3, data = temp_biomass)
+grangertest(biomassdiff ~ temp.timeseries, order = 4, data = temp_biomass)
+grangertest(temp.timeseries ~ biomassdiff, order = 4, data = temp_biomass)
+
+```
+</br>
+</br>
+<font size="3.5">Biomass1_diff and Temp</font>
+```{r}
+temp_biomass1 <- cbind(temp.timeseries, biomass1diff)
+VARselect(y=na.omit(temp_biomass1), lag.max = 8, type = c("const"))
+```
+AIC best at 5, BIC best at 1.
+</br>
+
+```{r, results='hold'}
+grangertest(biomass1diff ~ temp.timeseries, order = 1, data = temp_biomass1)
+grangertest(temp.timeseries ~ biomass1diff, order = 1, data = temp_biomass1)
+grangertest(biomass1diff ~ temp.timeseries, order = 2, data = temp_biomass1)
+grangertest(temp.timeseries ~ biomass1diff, order = 2, data = temp_biomass1)
+grangertest(biomass1diff ~ temp.timeseries, order = 3, data = temp_biomass1)
+grangertest(temp.timeseries ~ biomass1diff, order = 3, data = temp_biomass1)
+grangertest(biomass1diff ~ temp.timeseries, order = 4, data = temp_biomass1)
+grangertest(temp.timeseries ~ biomass1diff, order = 4, data = temp_biomass1)
+grangertest(biomass1diff ~ temp.timeseries, order = 5, data = temp_biomass1)
+grangertest(temp.timeseries ~ biomass1diff, order = 5, data = temp_biomass1)
+```
+
+No significant result.
+</br>
+</br>
+
+<font size="4.5">## Biomass and salinity: lag selection & Granger causality test</font>
+</br>
+</br>
+
+<font size="3.5">BIOMASS_diff and Salt</font>
+```{r}
+bio_salt <- cbind(salt.timeseries, biomassdiff)
+VARselect(y=na.omit(bio_salt), lag.max = 8, type = c("const"))
+```
+AIC, BIC(SC) best at 2.
+</br>
+
+```{r, results='hold'}
+grangertest(biomassdiff ~ salt.timeseries, order = 1, data = bio_salt)
+grangertest(salt.timeseries ~ biomassdiff, order = 1, data = bio_salt)
+grangertest(biomassdiff ~ salt.timeseries, order = 2, data = bio_salt)
+grangertest(salt.timeseries ~ biomassdiff, order = 2, data = bio_salt)
+grangertest(biomassdiff ~ salt.timeseries, order = 3, data = bio_salt)
+grangertest(salt.timeseries ~ biomassdiff, order = 3, data = bio_salt)
+grangertest(biomassdiff ~ salt.timeseries, order = 4, data = bio_salt)
+grangertest(salt.timeseries ~ biomassdiff, order = 4, data = bio_salt)
+```
+No significant result.
+</br>
+</br>
+<font size="3.5">BIOMASS1_diff and Salt</font>
+```{r}
+bio1_salt <- cbind(salt.timeseries, biomass1diff)
+VARselect(y=na.omit(bio1_salt), lag.max = 8, type = c("const"))
+```
+AIC best at 1, BIC(SC) best at 2.
+</br>
+
+```{r, results='hold'}
+grangertest(biomass1diff ~ salt.timeseries, order = 1, data = bio1_salt)
+grangertest(salt.timeseries ~ biomass1diff, order = 1, data = bio1_salt)
+grangertest(biomass1diff ~ salt.timeseries, order = 2, data = bio1_salt)
+grangertest(salt.timeseries ~ biomass1diff, order = 2, data = bio1_salt)
+grangertest(biomass1diff ~ salt.timeseries, order = 3, data = bio1_salt)
+grangertest(salt.timeseries ~ biomass1diff, order = 3, data = bio1_salt)
+grangertest(biomass1diff ~ salt.timeseries, order = 4, data = bio1_salt)
+grangertest(salt.timeseries ~ biomass1diff, order = 4, data = bio1_salt)
+grangertest(biomass1diff ~ salt.timeseries, order = 5, data = bio1_salt)
+grangertest(salt.timeseries ~ biomass1diff, order = 5, data = bio1_salt)
+
+```
+No significant result.
+</br>
+</br>
+
+<font size="3.5">BIOMASS_diff and Rain</font>
+```{r}
+bio_rain <- cbind(rain.timeseries, biomassdiff)
+VARselect(y=na.omit(bio_rain), lag.max = 8, type = c("const"))
+```
+AIC, BIC(SC) best at 2.
+</br>
+
+```{r, results='hold'}
+grangertest(biomassdiff ~ rain.timeseries, order = 1, data = bio_rain)
+grangertest(rain.timeseries ~ biomassdiff, order = 1, data = bio_rain)
+grangertest(biomassdiff ~ rain.timeseries, order = 2, data = bio_rain)
+grangertest(rain.timeseries ~ biomassdiff, order = 2, data = bio_rain)
+grangertest(biomassdiff ~ rain.timeseries, order = 3, data = bio_rain)
+grangertest(rain.timeseries ~ biomassdiff, order = 3, data = bio_rain)
+grangertest(biomassdiff ~ rain.timeseries, order = 4, data = bio_rain)
+grangertest(rain.timeseries ~ biomassdiff, order = 4, data = bio_rain)
+```
+</br>
+</br>
+<font size="3.5">BIOMASS1_diff and rain</font>
+```{r}
+bio1_rain <- cbind(rain.timeseries, biomass1diff)
+VARselect(y=na.omit(bio1_rain), lag.max = 8, type = c("const"))
+```
+AIC best at 1, BIC(SC) best at 2.
+</br>
+
+```{r, results='hold'}
+grangertest(biomass1diff ~ rain.timeseries, order = 1, data = bio1_rain)
+grangertest(rain.timeseries ~ biomass1diff, order = 1, data = bio1_rain)
+grangertest(biomass1diff ~ rain.timeseries, order = 2, data = bio1_rain)
+grangertest(rain.timeseries ~ biomass1diff, order = 2, data = bio1_rain)
+grangertest(biomass1diff ~ rain.timeseries, order = 3, data = bio1_rain)
+grangertest(rain.timeseries ~ biomass1diff, order = 3, data = bio1_rain)
+grangertest(biomass1diff ~ rain.timeseries, order = 4, data = bio1_rain)
+grangertest(rain.timeseries ~ biomass1diff, order = 4, data = bio1_rain)
+grangertest(biomass1diff ~ rain.timeseries, order = 5, data = bio1_rain)
+grangertest(rain.timeseries ~ biomass1diff, order = 5, data = bio1_rain)
+
+```
+
+
+
+
+</br>
+</br>

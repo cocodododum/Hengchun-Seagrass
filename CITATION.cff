@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite both the article and this repository."
+title: "Analysis code and data: Pacific Meridional Mode and seagrass aboveground biomass in southern Taiwan"
+authors:
+  - family-names: Hsu
+    given-names: "[first name]"
+version: 1.0.0
+date-released: 2026-07-08
+license: MIT
+repository-code: "https://github.com/cocodododum/Hengchun-Seagrass"
+doi: "10.5281/zenodo.18353346"
+keywords:
+  - seagrass
+  - Pacific Meridional Mode
+  - Granger causality
+  - mediation analysis
+  - lead-lag correlation
+preferred-citation:
+  type: article
+  title: "Decadal-scale linkage between the Pacific Meridional Mode and tropical seagrass aboveground biomass in southern Taiwan"
+  authors:
+    - family-names: Hsu
+      given-names: "[first name]"
+  journal: "Ecological Informatics"
+  year: 2026
