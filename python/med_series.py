@@ -10,8 +10,8 @@ from mediation_core import indirect, ols, paths, boot_abcs, kenny
 
 SRC="seagrass_all_data.xlsx"
 MED={'temperature':'temp_anom0','salinity':'sal_anom0'}; L=5; B=5000
-JOBS=[("climate_raw_master","raw_master","results/原始大表_中介_PMM.xlsx"),
-      ("climate_raw_2006",  "raw_2006",  "results/原始06_中介_PMM.xlsx")]
+JOBS=[("climate_raw_master","raw_master","results/mediation_PMM_master.xlsx"),
+      ("climate_raw_2006",  "raw_2006",  "results/mediation_PMM_2006.xlsx")]
 
 thin=Side(style='thin',color='FFB0B0B0'); BORD=Border(left=thin,right=thin,top=thin,bottom=thin)
 CENW=Alignment(horizontal='center',vertical='center',wrap_text=True)

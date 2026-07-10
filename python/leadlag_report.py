@@ -32,7 +32,7 @@ wb=Workbook()
 # ---------- Notes ----------
 ws=wb.active; ws.title="Notes"
 notes=[("Lead-lag correlation report (with p-values and significance)",TITLEF),("",None),
- ("Data: non-imputed deseasonalized anomalies (KT_seagrass_原始距平.xlsx; gaps kept as NA, pairwise complete observations); climate = observed indices",None),
+ ("Data: non-imputed deseasonalized anomalies (KT_seagrass_raw_anom.xlsx; gaps kept as NA, pairwise complete observations); climate = observed indices",None),
  ("Definition: r(k)=corr(predictor at t-k season, response at t season). k>0 = predictor LEADS response; k<0 = predictor LAGS.",None),
  ("Predictor(5): PMM0, temp_anom0(temperature), rain_anom0(rainfall), sal_anom(salinity), CPENSO0(CP-ENSO)",None),
  ("Response(3): AB_anom, BB_anom, cover_anom",None),

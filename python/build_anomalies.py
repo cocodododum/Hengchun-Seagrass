@@ -120,5 +120,5 @@ def build(impute, out):
     wb.save(out)
     print(("saved imputed: %s | imputed site cells: %s" % (out,total_imp)) if impute else ("saved non-imputed: %s" % out))
 
-build(True,  "results/KT_seagrass_插補.xlsx")
-build(False, "results/KT_seagrass_原始距平.xlsx")
+build(True,  "results/KT_seagrass_imputed.xlsx")
+build(False, "results/KT_seagrass_raw_anom.xlsx")

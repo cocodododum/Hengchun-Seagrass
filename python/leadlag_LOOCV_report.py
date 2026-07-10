@@ -4,7 +4,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 R=pd.read_csv("python/inputs/leadlag_loocv.csv")
-OUT="results/原始大表_leadlag_LOOCV.xlsx"
+OUT="results/leadlag_LOOCV_master.xlsx"
 preds=['PMM','Temp','Sal','CP-ENSO','Rain']
 thin=Side(style='thin',color='FFBBBBBB'); BORD=Border(left=thin,right=thin,top=thin,bottom=thin)
 CEN=Alignment(horizontal='center',vertical='center'); HF=Font(bold=True); HDR=PatternFill('solid',fgColor='FFECECEC')
