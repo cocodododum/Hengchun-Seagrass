@@ -21,5 +21,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 --------------------------------------------------------------------------------
-Data files under data/ are released separately under the Creative Commons
-Attribution 4.0 International licence (CC BY 4.0).
+Data files authored for this study (under data/raw/ and data/frozen/) are
+released separately under the Creative Commons Attribution 4.0 International
+licence (CC BY 4.0). Third-party gridded products under data/gridded/ (NOAA
+OISST, NOAA interpolated OLR, TCCIP, ERA5-Land) retain the terms of their
+original providers.
