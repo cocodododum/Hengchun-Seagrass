@@ -1,126 +1,74 @@
-# Pacific Meridional Mode and seagrass aboveground biomass in southern Taiwan
+# Hengchun seagrass – PMM: code for the R2 revision
 
-Analysis code and data for a study of decadal-scale links between the **Pacific
-Meridional Mode (PMM)** and tropical seagrass (*Thalassia hemprichii*) aboveground
-biomass (AB) at five meadows in southern Taiwan, 2001–2021.
+Statistics and figures for the second revision of *"Seagrass dynamics in southern Taiwan are linked to large-scale climatic fluctuations across the Pacific basin"* (Ecological Informatics, ECOINF-D-26-01737).
 
-The repository reproduces the statistical results: time-series imputation, lead–lag
-correlation, mediation (bootstrap), Granger causality, leave-one-out cross-validation
-(LOOCV), and figure/table generation. Both R and Python implementations are included.
+Not included: Table 1 and Figs. 1 and 9.
 
-- **Data availability statement**: [`DATA_AVAILABILITY.md`](DATA_AVAILABILITY.md)
-- **Citation**: [`CITATION.cff`](CITATION.cff)
-- **Licence**: code MIT, data CC BY 4.0 (see [`LICENSE`](LICENSE))
-- **中文說明**: [`README.zh-TW.md`](README.zh-TW.md)
-
----
-
-## Repository structure
-
-```
-├── README.md
-├── DATA_AVAILABILITY.md
-├── CITATION.cff   LICENSE   .gitignore
-├── seagrass_all_data.xlsx     all data in one workbook (18 data sheets + INDEX)
-├── R/                         R scripts and notebooks
-├── python/                    Python scripts
-│   └── inputs/                LOOCV inputs
-└── results/                   generated tables, figures and CSVs
-```
-
-The analysis scripts read the single workbook `seagrass_all_data.xlsx` and write to
-`results/`. Run them from the repository root.
-
----
-
-## Requirements
-
-- **R** ≥ 4.2 — core scripts: `imputeTS`, `openxlsx`, `dplyr`, `tidyr`; the notebooks
-  also use `lmtest`, `tseries`, `forecast`, `vars`, `urca`, `ggplot2`, `ggpubr`.
-- **Python** ≥ 3.10 — `pandas numpy scipy openpyxl matplotlib`
-  (`pip install pandas numpy scipy openpyxl matplotlib`).
-
-## Reproduce (from the repository root)
+## Run
 
 ```bash
-# Imputation & anomaly tables
-Rscript "R/KT_seagrass_impute.R"          # or: python python/build_anomalies.py
-
-# Lead–lag correlation (Tables 2–4) + PMM × environment (Table 3)
-python python/leadlag.py && python python/leadlag_report.py
-Rscript "R/pmmXenv_new.R"
-
-# Mediation (Table 5)
-python python/mediation.py && python python/mediation_report.py
-python python/med_series.py
-
-# Granger causality (Table 6 / S4)
-Rscript "R/granger_stepwise.R"
-Rscript "R/granger.R"
-
-# LOOCV (Table S1)
-python python/leadlag_LOOCV.py && python python/leadlag_LOOCV_report.py
-
-# Figure 3
-python python/fig3_split.py
+pip install -r requirements.txt
+bash run_all.sh          # about 8 minutes; seed 20261109
 ```
 
----
+All paths are relative to this folder (`scripts/paths.py`). Running the scripts creates `data/derived/`, `results/` and `figures/`.
 
-## What each script does
+## Folders
 
-### R/
-
-| File | Description | Paper |
-|---|---|---|
-| `KT_seagrass_impute.R` | Imputation pipeline: aggregate site samples → seasonal anomalies → fill internal gaps with `imputeTS::na_kalman` → merge climate → Excel with imputed cells flagged in red | Data / Methods |
-| `granger_stepwise.R` | Stepwise Granger causality between PMM and biomass anomaly, for the full series and the 2006 subset; writes `results/granger_stepwise_R.csv` | Table 6 |
-| `granger.R` | Stationarity (ADF/KPSS), Johansen cointegration, lag selection and Granger tests for PMM vs biomass, at seasonal and annual scales | Table 6 / S4 |
-| `cover-biomass-season-new.Rmd` | Seasonal stationarity, lag selection and Granger tests of biomass vs PMM, temperature, salinity and rainfall | Tables 4 / S4 |
-| `granger06.Rmd` | The same seasonal Granger diagnostics for the 2006-start subset | Table S4 |
-| `pmmXenv_new.R` | Annual Pearson correlations of PMM vs local temperature, rainfall and salinity | Table 3 |
-| `pmmbySEASONNEW.R` | Cross-correlation (lead–lag) of PMM vs cover, biomass and leaf productivity | Table 2 |
-| `leadlag season withoutw.R` | Lead–lag correlation of climate indices vs salinity, typhoon seasons excluded | Table S2 |
-| `mean_&_count.R` | Annual mean, range and sample counts per site | Table 1 |
-
-> `pmmbySEASONNEW.R`, `leadlag season withoutw.R` and `mean_&_count.R` use the
-> authors' original data files, which are not included in this repository.
-
-### python/
-
-| File | Description | Output |
-|---|---|---|
-| `impute_lib.py` | Seasonal imputation library (`na_seadec` / `na_kalman`) | (module) |
-| `build_anomalies.py` | Aggregate sites → seasonal anomalies → merge climate (imputed and raw) | `KT_seagrass_imputed.xlsx`, `KT_seagrass_raw_anom.xlsx` |
-| `leadlag.py` | Lead–lag Pearson correlations for 5 sites (leads −4…+4, autocorrelation-adjusted *p*) | `results/leadlag_results.csv` → Tables 2–4 |
-| `leadlag_report.py` | Format lead–lag results into a paper-style Excel | `KT_leadlag_correlation.xlsx` |
-| `mediation.py` | 5-site lagged mediation PMM→(temp/rain/salinity)→biomass, bootstrap 5,000 | `results/mediation_results.csv` → Table 5 |
-| `mediation_report.py` | Format mediation results into a paper-style grid (CI, effect size) | `KT_mediation_PMM.xlsx` |
-| `med_series.py` | Aggregate mediation (bootstrap + Sobel + effect size) for the full and 2006 series | `mediation_PMM_master.xlsx`, `mediation_PMM_2006.xlsx` |
-| `mediation_core.py` | Shared mediation maths (indirect effect, bootstrap, Sobel, effect size) | (module) |
-| `leadlag_LOOCV.py` | Leave-one-out cross-validation of the lead–lag correlations (PRESS; Q² = 1 − PRESS/SST) | `python/inputs/loocv.json` → Table S1 |
-| `leadlag_LOOCV_report.py` | Build the LOOCV Excel | `results/leadlag_LOOCV_master.xlsx` |
-| `fig3_split.py` | Figure 3: colour-blind ridgeline and correlation matrix (Okabe–Ito) | `results/Fig3a_colorblind.png`, `Fig3b_colorblind.png` |
-
----
-
-## Data (`seagrass_all_data.xlsx`)
-
-One workbook with 18 data sheets plus an `INDEX` sheet describing each.
-
-| Sheet(s) | Contents |
+| Folder | Content |
 |---|---|
-| `climate_imputed_master` | Master seasonal table, imputed; climate columns `PMM0`, `temp_anom0`, `rain_anom0`, `sal_anom0`, `CPENSO0` and lags |
-| `climate_raw_master` | Master seasonal table, raw (lead–lag, mediation, LOOCV) |
-| `climate_raw_2006` / `climate_imputed_2006` | 2006-start subset (raw / imputed) |
-| `year_annual` | Annual attributes (Fig 3 and the annual analyses) |
-| `site_raw_WN…NH` | Raw data for the five sites |
-| `anom_WN…NH` | Seasonal anomalies + climate columns for the five sites |
-| `pmm_phase_season` / `pmm_phase_year` | PMM phase classification per season / year (Figs 6, 8) |
-| `typhoon_excluded` | Seasonal series with typhoon seasons removed (Table S2) |
+| `data/raw/` | Authors' station and composite workbooks (`KT_seagrass_lin.xlsx`, `T_NO_W_season.xlsx`, `T_NO_W_year.xlsx`, `PMM相位.xlsx`, `seagrass_all_data_github.xlsx`) |
+| `data/frozen/` | Fixed inputs: R2 seasonal tables with the Kalman-imputed AB anomaly (`season_full_{4,5}site_1997_2024.csv`); the Granger input series (`granger/`); station nutrient and salinity records and R1 reference tables for the nutrient analysis (`nutrients/`) |
+| `data/gridded/` | Annual fields for Figs. 5 and 7: NOAA OISST v2.1 SST (1°), NOAA interpolated OLR, TCCIP 0.01° temperature and rainfall, ERA5-Land surface net solar radiation. The npz files were preprocessed from the original datasets; the preprocessing scripts are not included |
+| `scripts/analysis/` | Data building and statistics |
+| `scripts/imputation/` | Missing data and imputation (run with `SITES=4` or `SITES=5`) |
+| `scripts/granger/` | Granger analyses |
+| `scripts/nutrients/` | Nutrient analysis |
+| `scripts/typhoon/` | Typhoon-excluded sensitivity analyses |
+| `scripts/figures/` | Figure scripts; `Fig2_flowchart.html` is the source of Fig. 2 |
 
-**Anomaly convention:** seasonal anomaly = value − the cross-year mean of the same
-season (Winter/Spring/Summer/Autumn, quarterly). Repeated samples within a
-(year, season) are averaged first.
+## Manuscript items
 
----
+4 = four-meadow composite (main text); 5 = five-meadow composite (supplement).
+
+| Item | Script | Output (created on run) |
+|---|---|---|
+| Seasonal composites and final analysis datasets | `analysis/a0_build.py`, `analysis/f01_build.py` | `data/derived/` |
+| Table 2, S8; Table S3a | `analysis/f02_leadlag.py` | `results/Table2_new_{4,5}site.csv`, `leadlag_all_*.csv` |
+| Table 3, S9; Table S3b | `analysis/f02_leadlag.py` | `results/Table3_new_*.csv` |
+| Table 4, S12; Table S3c | `analysis/f02_leadlag.py` | `results/Table4_new_*.csv` |
+| Table 5, S18; Table S14 | `analysis/f03_pmm_beyond_enso.py` | `results/step3_*.csv` |
+| Table 6, S20 | `analysis/f05_pathways.py`, `analysis/f05b_table5_layout.py` | `results/step5_table5_grid30*.csv`, `Table5_layout_*.csv` |
+| Table 7, S21, S22 | `granger/granger_single_equation.py`, `granger/granger_var_stationarity.py` | `results/granger/` |
+| Table S1 | `analysis/f08_master.py` | `results/master_final.csv` |
+| Table S2 | `analysis/f02_leadlag.py`, `analysis/f02c_selection_family.py` | `results/families_summary.csv`, `selection_family_sel15.csv` |
+| Table S4 | `analysis/f02_leadlag.py`, `analysis/f02b_h1_precision.py`, `analysis/f03_pmm_beyond_enso.py` | `results/leadlag_all_*.csv`, `H1_phase_precision_100k.csv`, `step3_partial.csv` |
+| Table S5 | `imputation/wp8_missing_pattern.py`, `imputation/wp8_kalman_identify.py`, `imputation/wp8_multiple_imputation.py` | `results/imputation/sites{4,5}/` |
+| Table S6 | `imputation/wp8_multiple_imputation.py` | `results/imputation/sites{4,5}/wp8_mi_pooled.csv` |
+| Tables S7, S16, S17 | `analysis/f04_oos.py` | `results/step4_oos_*.csv` |
+| Tables S10, S11 | `typhoon/s78.py` | `results/typhoon/S7_S8_all.csv` (tables "S7"/"S8" in the file = S10/S11) |
+| Table S11b | `typhoon/rebuild.py` | `results/typhoon/S7_S8_versions.csv`, `phase_versions.csv` |
+| Table S13 | `analysis/f06_phase.py` | `results/step6_phase_composites.csv` |
+| Table S15a | `analysis/f05_pathways.py` | `results/step5_stationarity.csv` |
+| Table S15b | `granger/granger_var_stationarity.py` | `results/granger/stationarity_S15b.csv` |
+| Table S19 | `analysis/f05_pathways.py` | `results/step5_pathways9*.csv` |
+| Table S23 | `nutrients/nutrients_r1_timing.py` | `results/nutrients/TableS23_{4,5}site_R1_layout.csv` |
+| Fig. 2 | `figures/Fig2_flowchart.html` (open in a browser) | — |
+| Fig. 3, S3 | `analysis/a2_figures.py` | `figures/Fig3_{4,5}site.png` |
+| Fig. 4, S4 | `analysis/a2_figures.py` | `figures/Fig4_{4,5}site.png` |
+| Fig. 5 | `figures/fig5ad.py`, `figures/fig5e.py`, `figures/fig5_compose.py`; p values: `analysis/f07_fig5e_stats.py` | `figures/Fig5.png`, `results/step7_fig5e_annual.csv` |
+| Fig. 6 | `figures/fig6_fig8_box_scatter.py` | `figures/Fig6_4meadows_scatter_stations.png` |
+| Fig. 7 | `figures/fig7.py` | `figures/Fig7_p0.05.png` |
+| Fig. 8 | `nutrients/nutrients_r1_timing.py` (data, ANOVA), `figures/fig6_fig8_box_scatter.py` (figure) | `figures/Fig8_4meadows_scatter_stations.png`, `results/nutrients/Fig8_ANOVA_R1_vs_4site.csv` |
+| Fig. S1 | `nutrients/nutrients_r1_timing.py` | `figures/FigS1_4site_R1_timing.png` |
+| Fig. S2 | `figures/figS2_imputation.py` | `figures/FigS2_imputation.png` |
+| Fig. S5 | `figures/fig5e.py` | `figures/FigS5_5site.png` |
+| Fig. S6 | `analysis/f06_phase.py` | `figures/Fig6_5site.png` |
+
+## Notes
+
+- `fig6_fig8_box_scatter.py` uses the Fig. 8 plot data written by `nutrients_r1_timing.py`, so the nutrient step runs before the figures.
+- Phase statistics for Fig. 6 (Hedges' g, block permutation) are in `analysis/f06_phase.py` (Table S13).
+- `figures/Fig5e_{4,5}site.png` from `a2_figures.py` are reproductions of the R1 panel; the R2 panel is `Fig5e_panel_4site.png`.
+- Map coastlines in Figs. 5 and 7 can differ slightly between cartopy versions; the plotted values do not.
+- Inference conventions (effective sample size, phase randomisation, multiple-testing families) are in `scripts/analysis/f_lib.py`.
