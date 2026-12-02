@@ -21,12 +21,12 @@ COMPARISONS = [
 ]
 
 
-# --- Predictor alignment
+# --- Past-season predictor alignment
 def lagged_data(source, response, predictor):
     data = pd.DataFrame({"y": source[response]})
     for lag in range(1, 5):
         data[f"y{lag}"] = source[response].shift(lag)
-        data[f"x{lag}"] = source[predictor].shift(-lag)
+        data[f"x{lag}"] = source[predictor].shift(lag)
         data[f"z{lag}"] = source.ONI.shift(lag)
     return data
 
