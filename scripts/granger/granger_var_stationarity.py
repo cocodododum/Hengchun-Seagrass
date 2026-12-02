@@ -26,12 +26,12 @@ def companion_radius(coefficients):
     return float(max(abs(np.linalg.eigvals(companion))))
 
 
-# --- Reversed-index VAR
+# --- Chronological VAR
 def var_tables(source):
     rows, orders = [], []
     for controls in ("none", "ONI"):
         columns = ["AB_anom_imp", "PMM"] + (["ONI"] if controls == "ONI" else [])
-        data = source[columns].rename(columns={"AB_anom_imp": "AB"}).iloc[::-1].reset_index(drop=True)
+        data = source[columns].rename(columns={"AB_anom_imp": "AB"}).reset_index(drop=True)
         model = VAR(data)
         selection = model.select_order(maxlags=MAX_LAG)
         bic_order = int(selection.selected_orders["bic"])
